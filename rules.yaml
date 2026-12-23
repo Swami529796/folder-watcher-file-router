@@ -1,0 +1,160 @@
+# Routing rules for the shared accounts inbox.
+#
+# Rules are checked from top to bottom and the FIRST rule whose conditions all hold wins.
+# The last rule must be a catch-all: anything no other rule claims goes to "Needs review".
+#
+# match conditions (all optional, all must hold):
+#   extension      pdf / [csv, txt]
+#   name           file-name glob, e.g. "Acct_Statement_*.csv" (case-insensitive)
+#   name_regex     regular expression on the file name
+#   min_size / max_size   "500 KB", "5 MB" or a number of bytes
+#   text_contains  text that must appear in the PDF / CSV / Excel content (all of them)
+#   text_regex     regular expression on the content
+#   headers        column names that must all appear in one row of a CSV / Excel sheet
+#   cell_value     a cell in an Excel / CSV file must equal this text
+#
+# extract: field name -> regex with one ( ) capture group, or a mapping with
+#   regex (text or list, tried in order), from (content | name), column + pick (first | last | min | max),
+#   date_format (text or list, Python strptime codes), lookup (a table under "lookups")
+# set: fixed values, e.g. a short vendor code
+# Built-in fields: {original} {stem} {ext} {received} {rule}
+#
+# Paths under settings are relative to this file.
+
+settings:
+  inbox: output/Inbox
+  library: output/Library
+  state: output/state            # audit log, .eml drafts, daily reports
+  review_folder: Needs review
+  duplicates_folder: Duplicates
+  quarantine_folder: Quarantine
+  poll_seconds: 10               # how often the watcher looks at the inbox
+  stable_seconds: 5              # a file must be unchanged this long before it is touched
+  max_wait_seconds: 30           # in --once mode, give up waiting on a growing file after this
+  ignore: ["~$*", "*.tmp", "*.partial", "*.crdownload", "Thumbs.db", "desktop.ini"]
+  notify_from: file-router@example.com
+
+lookups:
+  clients:                       # text found in the document -> client folder
+    "Northgate Retail": Northgate
+    "Kaveri Foods": KaveriFoods
+    "Sahyadri Textiles": SahyadriTextiles
+  accounts:                      # last 4 digits of the bank account -> client folder
+    "4521": Northgate
+    "7310": KaveriFoods
+    "0937": SahyadriTextiles
+    "8842": SahyadriTextiles
+
+rules:
+  - name: Invoice - Apex Office Supplies
+    match:
+      extension: pdf
+      max_size: 5 MB
+      text_contains: ["Apex Office Supplies", "TAX INVOICE"]
+    extract:
+      invoice_no: 'Invoice No\s*:\s*([A-Z0-9][A-Z0-9/-]+)'
+      date: {regex: 'Invoice Date\s*:\s*(\d{2}/\d{2}/\d{4})', date_format: '%d/%m/%Y'}
+      client: {regex: 'Bill To\s*:\s*(.+)', lookup: clients}
+    set: {vendor: ApexOffice}
+    rename: "{vendor}_{invoice_no}_{date:%Y-%m-%d}.pdf"
+    destination: "{client}/{date:%Y}/{date:%m}/Invoices/"
+    notify: ap-team@example.com
+
+  - name: Invoice - Bluewave Logistics
+    match:
+      extension: pdf
+      max_size: 5 MB
+      text_contains: ["Bluewave Logistics"]
+      text_regex: 'Invoice\s*#'
+    extract:
+      invoice_no: 'Invoice\s*#\s*([A-Z0-9][A-Z0-9/-]+)'
+      date: {regex: 'Date\s*:?\s*([A-Za-z]+ \d{1,2}, \d{4})', date_format: '%B %d, %Y'}
+      client: {regex: 'Billed To\s*:?\s*(.+)', lookup: clients}
+    set: {vendor: Bluewave}
+    rename: "{vendor}_{invoice_no}_{date:%Y-%m-%d}.pdf"
+    destination: "{client}/{date:%Y}/{date:%m}/Invoices/"
+    notify: ap-team@example.com
+
+  - name: Invoice - Crestline IT Services
+    match:
+      extension: pdf
+      max_size: 5 MB
+      text_contains: ["Crestline IT Services", "Bill Number"]
+    extract:
+      invoice_no: 'Bill Number\s*:?\s*([A-Z0-9][A-Z0-9/-]+)'
+      date: {regex: 'Dated\s*:?\s*(\d{4}-\d{2}-\d{2})', date_format: '%Y-%m-%d'}
+      client: {regex: 'Customer\s*:?\s*(.+)', lookup: clients}
+    set: {vendor: Crestline}
+    rename: "{vendor}_{invoice_no}_{date:%Y-%m-%d}.pdf"
+    destination: "{client}/{date:%Y}/{date:%m}/Invoices/"
+    notify: ap-team@example.com
+
+  - name: Invoice - Meridian Facility Services
+    match:
+      extension: pdf
+      max_size: 5 MB
+      text_contains: ["Meridian Facility Services"]
+      text_regex: 'Invoice Ref'
+    extract:
+      invoice_no: 'Invoice Ref\s*:?\s*([A-Z0-9][A-Z0-9/-]+)'
+      date: {regex: 'Invoice Date\s*:?\s*(\d{2}-[A-Za-z]{3}-\d{4})', date_format: '%d-%b-%Y'}
+      client: {regex: 'Client\s*:?\s*(.+)', lookup: clients}
+    set: {vendor: Meridian}
+    rename: "{vendor}_{invoice_no}_{date:%Y-%m-%d}.pdf"
+    destination: "{client}/{date:%Y}/{date:%m}/Invoices/"
+    notify: ap-team@example.com
+
+  - name: Bank statement - Hilltop Bank
+    match:
+      extension: csv
+      text_contains: ["Hilltop Bank"]
+      headers: [Txn Date, Narration, Debit, Credit]
+    extract:
+      acct4: 'Account Number\s*,\s*X*(\d{4})\b'
+      client: {regex: 'Account Number\s*,\s*X*(\d{4})\b', lookup: accounts}
+      date: {column: Txn Date, pick: max, date_format: '%d/%m/%Y'}
+    set: {bank: HilltopBank}
+    rename: "{client}_{bank}_xx{acct4}_{date:%Y-%m}.csv"
+    destination: "{client}/{date:%Y}/{date:%m}/Bank/"
+    notify: bank-recon@example.com
+
+  - name: Bank statement - Coastal Bank
+    match:
+      extension: csv
+      name: "Acct_Statement_*.csv"
+      headers: [Value Date, Particulars, Withdrawals, Deposits]
+    extract:
+      acct4: {from: name, regex: 'XX(\d{4})'}
+      client: {from: name, regex: 'XX(\d{4})', lookup: accounts}
+      date: {column: Value Date, pick: max, date_format: '%Y-%m-%d'}
+    set: {bank: CoastalBank}
+    rename: "{client}_{bank}_xx{acct4}_{date:%Y-%m}.csv"
+    destination: "{client}/{date:%Y}/{date:%m}/Bank/"
+    notify: bank-recon@example.com
+
+  - name: Payroll register
+    match:
+      extension: [xlsx, xlsm]
+      headers: [Emp ID, Employee Name, Gross Pay, Net Pay]
+    extract:
+      client: {regex: 'Company\s*:\s*(.+)', lookup: clients}
+      date: {regex: 'Pay Month\s*:\s*([A-Za-z]+ \d{4})', date_format: '%B %Y'}
+    rename: "Payroll_{client}_{date:%Y-%m}.xlsx"
+    destination: "{client}/{date:%Y}/{date:%m}/Payroll/"
+    notify: payroll@example.com
+
+  - name: Purchase order
+    match:
+      extension: [xlsx, xlsm]
+      cell_value: PURCHASE ORDER
+    extract:
+      po_no: 'PO Number\s*:?\s*(PO-[A-Z0-9-]+)'
+      date: {regex: 'PO Date\s*:?\s*(\d{2}/\d{2}/\d{4})', date_format: '%d/%m/%Y'}
+      client: {regex: 'Buyer\s*:?\s*(.+)', lookup: clients}
+    rename: "PO_{po_no}_{date:%Y-%m-%d}.xlsx"
+    destination: "{client}/{date:%Y}/{date:%m}/Purchase Orders/"
+    notify: purchasing@example.com
+
+  - name: Catch-all - needs review
+    catch_all: true
+    notify: accounts-supervisor@example.com

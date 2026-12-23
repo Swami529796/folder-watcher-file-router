@@ -1,0 +1,30 @@
+file,expected_action,expected_path,why
+Acct_Statement_XX7310_01062026.csv,routed,KaveriFoods/2026/05/Bank/KaveriFoods_CoastalBank_xx7310_2026-05.csv,Coastal Bank statement
+Acct_Statement_XX8842_01062026.csv,routed,SahyadriTextiles/2026/05/Bank/SahyadriTextiles_CoastalBank_xx8842_2026-05.csv,Coastal Bank statement
+attachment (1).pdf,routed,KaveriFoods/2026/05/Invoices/Bluewave_BW-1099_2026-05-24.pdf,Bluewave Logistics invoice
+attachment.pdf,routed,Northgate/2026/05/Invoices/ApexOffice_AOS-2026-0115_2026-05-07.pdf,Apex Office Supplies invoice
+Bill May.pdf,routed,SahyadriTextiles/2026/05/Invoices/Meridian_MFS-26-0651_2026-05-18.pdf,Meridian Facility Services invoice
+Book1 (3).xlsx,routed,KaveriFoods/2026/05/Purchase Orders/PO_PO-KF-2291_2026-05-21.xlsx,purchase order
+Book1.xlsx,routed,Northgate/2026/05/Purchase Orders/PO_PO-NR-0412_2026-05-14.xlsx,purchase order
+Book2.xlsx,review,Needs review/Book2.xlsx,petty cash sheet: no rule for it
+CamScanner 05-06-2026.pdf,routed,Northgate/2026/05/Invoices/Crestline_CR-88887_2026-05-08.pdf,Crestline IT Services LLP invoice
+doc20260514.pdf,routed,SahyadriTextiles/2026/06/Invoices/ApexOffice_AOS-2026-0201_2026-06-05.pdf,Apex Office Supplies invoice
+doc_0611.pdf,review,Needs review/doc_0611.pdf,"delivery note, not an invoice"
+fwd_invoice.pdf,review,Needs review/fwd_invoice.pdf,billed to a company that is not a client
+IMG-PDF-0007.pdf,routed,Northgate/2026/05/Invoices/Bluewave_BW-1996_2026-05-26.pdf,Bluewave Logistics invoice
+IMG_20260603_101512.heic,review,Needs review/IMG_20260603_101512.heic,phone photo: unknown type
+invoice (2).pdf,routed,Northgate/2026/05/Invoices/Crestline_CR-88167_2026-05-31.pdf,Crestline IT Services LLP invoice
+Invoice.pdf,routed,Northgate/2026/05/Invoices/Crestline_CR-88686_2026-05-19.pdf,Crestline IT Services LLP invoice
+Invoice_copy.pdf,routed,Northgate/2026/05/Invoices/Crestline_CR-88686_2026-05-19 (2).pdf,re-issued copy of Invoice.pdf (different bytes)
+PO new.xlsx,routed,SahyadriTextiles/2026/06/Purchase Orders/PO_PO-ST-0788_2026-06-04.xlsx,purchase order
+salary final FINAL.xlsx,routed,KaveriFoods/2026/05/Payroll/Payroll_KaveriFoods_2026-05.xlsx,payroll register
+scan0042.pdf,routed,KaveriFoods/2026/05/Invoices/Meridian_MFS-26-0510_2026-05-19.pdf,Meridian Facility Services invoice
+scan0042_resend.pdf,duplicate,Duplicates/scan0042_resend.pdf,"same bytes as scan0042.pdf, which is filed first"
+scan0043.pdf,routed,KaveriFoods/2026/05/Invoices/Meridian_MFS-26-0505_2026-05-31.pdf,Meridian Facility Services invoice
+scan0051.pdf,routed,KaveriFoods/2026/05/Invoices/ApexOffice_AOS-2026-0274_2026-05-19.pdf,Apex Office Supplies invoice
+scan0057.pdf,quarantine,Quarantine/scan0057.pdf,corrupt PDF (cut off during upload)
+statement (1).csv,routed,SahyadriTextiles/2026/06/Bank/SahyadriTextiles_HilltopBank_xx0937_2026-06.csv,Hilltop Bank statement
+statement.csv,routed,Northgate/2026/05/Bank/Northgate_HilltopBank_xx4521_2026-05.csv,Hilltop Bank statement
+statement_copy.csv,duplicate,Duplicates/statement_copy.csv,"same bytes as statement.csv, which is filed first"
+upload.pdf,quarantine,Quarantine/upload.pdf,zero-byte file
+WhatsApp Document 2026-05-21 at 10.14.32.pdf,routed,KaveriFoods/2026/05/Invoices/Bluewave_BW-1591_2026-05-14.pdf,Bluewave Logistics invoice
